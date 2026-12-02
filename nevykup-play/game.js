@@ -1,16 +1,19 @@
 // «Невыкуп»: вскрываешь невыкупленные посылки, продаёшь находки, качаешь свой ПВЗ. Данные — data.js, связка с VK — vk.js.
 (() => {
-const {RAR, ITEMS, BOXES, UPS, PAY, WHEEL} = NV;
+const {RAR, ITEMS, BOXES, UPS, PAY, WHEEL, ART = []} = NV;
 const P = window.plat || {};
 const $ = s => document.querySelector(s);
 const IMG = n => `assets/items/${n}.png`;
+const IPIC = i => ART.includes(ITEMS[i][4]) ? `assets/art/${ITEMS[i][4]}.webp` : IMG(ITEMS[i][1]);  // своя картинка товара или запасная
 const now = () => Date.now();
 const today = (t = now()) => new Date(t).toISOString().slice(0, 10);
+const rc = c => `--rc:${c};--rca:${c}66`;  // цвет редкости и он же полупрозрачный (для свечения)
+const bc = c => `--bc:${c};--bca:${c}55;--bcb:${c}66`;  // цвет посылки
 const rnd = a => a[Math.floor(Math.random() * a.length)];
 
 // ---------- сохранение ----------
 const fresh = () => ({m: 200, k: 1, inv: ITEMS.map(() => 0), up: UPS.map(() => 0), t: now(), free: 0, adm: 0, op: 0, best: -1,
-  d: '', streak: 0, wh: '', wh2: '', tut: 0, noads: 0, once: {}});
+  d: '', streak: 0, wh: '', wh2: '', tut: 0, noads: 0, once: {}, last: []});
 let S;
 try { S = Object.assign(fresh(), JSON.parse((P.get && P.get('nv')) || localStorage.nv || 'null') || {}); } catch { S = fresh(); }
 while (S.inv.length < ITEMS.length) S.inv.push(0);
@@ -114,14 +117,15 @@ function open(box, how) {
   busy = true; hint('');
   const win = roll(box);
   S.inv[win]++; S.op++; if (ITEMS[win][2] > S.best) S.best = ITEMS[win][2];
+  S.last = [win, ...S.last].slice(0, 12);
   if (!box.free && how !== 'ad') opensSinceAd++;
   save(); draw();
   spin(box, win, () => { busy = false; result(box, win); });
 }
 
 function card(i) {
-  const [name, img, r] = ITEMS[i];
-  return `<div class="cd" style="--rc:${RAR[r].color}"><img src="${IMG(img)}" alt="${name}"></div>`;
+  const [name, , r] = ITEMS[i];
+  return `<div class="cd" style="${rc(RAR[r].color)}"><img src="${IPIC(i)}" alt="${name}"></div>`;
 }
 function spin(box, win, done, cards) {
   const N = 46, at = 40, W = 110;  // ширина карточки с отступами (--W 104 + 6)
@@ -167,7 +171,7 @@ function result(box, i) {
   const fresh1 = S.inv[i] === 1;
   const x2 = r >= 3 && rewardOk() ? adBtn(`Продать ×2 — ${fmt(val * 2)} ₽`, () => { sell(i, 1, 2); after(); }) : null;
   const again = box.free ? '' : `<button class="ac" id="again">Ещё ${box.name} — ${box.key ? box.key + ' 🔑' : fmt(box.price) + ' ₽'}</button>`;
-  sheet(`<div id="win" style="--rc:${R.color}"><div class="glow"><img src="${IMG(img)}"></div>
+  sheet(`<div id="win" style="${rc(R.color)}"><div class="glow"><img src="${IPIC(i)}"></div>
     <div class="rn">${R.name}${fresh1 ? ' · новое в коллекции!' : ''}</div><h2>${name}</h2><p>Можно продать за ${fmt(val)} ₽</p></div>
     <div class="btns">${x2 ? x2.html : ''}<button id="sell">Продать — ${fmt(val)} ₽</button>
     <button id="keep">${fresh1 ? 'В коллекцию' : 'Оставить'}</button>${again}
@@ -219,12 +223,14 @@ function boxBtn(b) {
 function drawBoxes() {
   const adLeft = Math.ceil((S.adm - now()) / 1000);
   const v = $('#view');
-  v.innerHTML = `<div class="boxes">${BOXES.map(b => {
+  const feed = S.last.length ? `<div class="feedh"><i></i>Твои последние находки</div><div class="feed">${S.last.map(i =>
+    `<div style="${rc(RAR[ITEMS[i][2]].color)}"><img src="${IPIC(i)}" alt=""></div>`).join('')}</div>` : '';
+  v.innerHTML = `${feed}<div class="boxes">${BOXES.map(b => {
     const g = guarantee(b), first = g && !(S.tut & {bag: 1, s: 2, bb: 4}[b.id]);
-    return `<div class="box">${first ? `<span class="tag">гарантия: ${g[1]}</span>` : ''}<button class="odds" data-odds="${b.id}">шансы ⓘ</button>
-    <img src="${IMG(b.img)}" style="${b.tint ? 'filter:' + b.tint + ' drop-shadow(0 6px 10px #0008)' : ''}"><div class="nm">${b.name}</div>${boxBtn(b)}</div>`;
+    return `<div class="box" style="${bc(b.col)}">${first ? `<span class="tag">гарантия: ${g[1]}</span>` : ''}<button class="odds" data-odds="${b.id}">шансы ⓘ</button>
+    <img src="${IMG(b.img)}" style="${b.tint ? 'filter:' + b.tint + ' drop-shadow(0 8px 14px #000a) drop-shadow(0 0 18px var(--bca))' : ''}"><div class="nm">${b.name}</div>${boxBtn(b)}</div>`;
   }).join('')}
-  <div class="box"><img src="${IMG('package')}" style="filter:hue-rotate(-25deg) saturate(1.4) drop-shadow(0 6px 10px #0008)"><div class="nm">Коробка M за рекламу</div>
+  <div class="box" style="${bc('#5fe08a')}"><img src="${IMG('package')}" style="filter:hue-rotate(-25deg) saturate(1.4) drop-shadow(0 8px 14px #000a)"><div class="nm">Коробка M за рекламу</div>
     ${adLeft > 0 ? `<button disabled>через ${Math.floor(adLeft / 60)}:${String(adLeft % 60).padStart(2, '0')}</button>` : '<button class="ad" id="adbox">Смотреть 📺</button>'}</div></div>`;
   v.querySelectorAll('[data-o]').forEach(b => b.onclick = () => open(BOXES.find(x => x.id === b.dataset.o)));
   v.querySelectorAll('[data-odds]').forEach(b => b.onclick = () => odds(BOXES.find(x => x.id === b.dataset.odds)));
@@ -249,10 +255,10 @@ function drawInv() {
     <button class="ac" id="selldup" ${dupVal ? '' : 'disabled'}>Продать дубли<br><small style="color:inherit">${fmt(dupVal)} ₽</small></button></div>
   ${RAR.map((R, r) => {
     const own = ITEMS.filter((it, i) => it[2] === r && S.inv[i]).length, all = ITEMS.filter(it => it[2] === r).length;
-    return `<div class="rh" style="--rc:${R.color}"><h3>${R.name}</h3><small>${own}/${all} · ${setDone(r) ? '✅ ' : ''}+${Math.round(R.set * 100)}% к доходу</small>
+    return `<div class="rh" style="${rc(R.color)}"><h3>${R.name}</h3><small>${own}/${all} · ${setDone(r) ? '✅ ' : ''}+${Math.round(R.set * 100)}% к доходу</small>
       ${r < 5 && dupes(r) >= 5 ? `<button data-k="${r}">Контракт 5→1</button>` : ''}</div>
-    <div class="grid">${ITEMS.map((it, i) => it[2] !== r ? '' : `<div class="it ${S.inv[i] ? '' : 'no'}" style="--rc:${R.color}" data-i="${i}">
-      ${S.inv[i] > 1 ? `<b>×${S.inv[i]}</b>` : ''}<img src="${IMG(it[1])}"><span>${S.inv[i] ? it[0] : '???'}</span></div>`).join('')}</div>`;
+    <div class="grid">${ITEMS.map((it, i) => it[2] !== r ? '' : `<div class="it ${S.inv[i] ? '' : 'no'}" style="${rc(R.color)}" data-i="${i}">
+      ${S.inv[i] > 1 ? `<b>×${S.inv[i]}</b>` : ''}<img src="${IPIC(i)}"><span>${S.inv[i] ? it[0] : '???'}</span></div>`).join('')}</div>`;
   }).join('')}`;
   ok($('#selldup'), () => { let g = 0; ITEMS.forEach((it, i) => g += sell(i, S.inv[i] - 1)); toast(`+${fmt(g)} ₽`); draw(); });
   v.querySelectorAll('[data-i]').forEach(e => e.onclick = () => item(+e.dataset.i));
@@ -261,7 +267,7 @@ function drawInv() {
 function item(i) {
   const [name, img, r, val] = ITEMS[i], n = S.inv[i];
   if (!n) return toast('Ещё не находил — ищи в посылках');
-  sheet(`<div id="win" style="--rc:${RAR[r].color}"><img src="${IMG(img)}" style="width:120px;height:120px;animation:none">
+  sheet(`<div id="win" style="${rc(RAR[r].color)}"><img src="${IPIC(i)}" style="width:120px;height:120px;animation:none">
     <div class="rn">${RAR[r].name}</div><h2>${name}</h2><p>У тебя ${n} шт. · цена ${fmt(val)} ₽</p></div>
     <div class="btns">${n > 1 ? `<button class="ac" id="s1">Продать дубли (${n - 1}) — ${fmt(val * (n - 1))} ₽</button>` : ''}
     <button id="sa">Продать все — ${fmt(val * n)} ₽</button><button id="x">Закрыть</button></div>`);
@@ -319,7 +325,7 @@ function wheel(second) {
   let x = Math.random() * tot, k = 0;
   while ((x -= WHEEL[k][1]) > 0) k++;
   const col = ['#4fc36b', '#3d8bff', '#b04dff', '#ffb020', '#ff3b5c', '#4fc36b', '#ffb020'];
-  const cardW = j => `<div class="cd txt" style="--rc:${col[j]}">${WHEEL[j][0]}</div>`;
+  const cardW = j => `<div class="cd txt" style="${rc(col[j])}">${WHEEL[j][0]}</div>`;
   const cards = Array.from({length: 46}, (_, j) => cardW(j === 40 ? k : Math.floor(Math.random() * WHEEL.length)));
   save(); busy = true;
   spin({name: 'Колесо удачи', odds: []}, 0, () => {
