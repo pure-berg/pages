@@ -46,13 +46,26 @@ function snd(n, vol = 1, rate = 1) {
   s.buffer = buf[n]; s.playbackRate.value = rate; g.gain.value = vol;
   s.connect(g).connect(ac.destination); s.start();
 }
-addEventListener('pointerdown', () => ac && ac.state === 'suspended' && ac.resume(), true);
+// музыка: своя петля (tools/music/compose.py … nevykup), тихо; молчит на рекламе и в свёрнутой игре
+let mus = null, musBuf = null, hush = false;
+const musGain = ac ? ac.createGain() : null;
+if (ac) { musGain.gain.value = .32; musGain.connect(ac.destination);
+  fetch('assets/music/main.mp3').then(r => r.arrayBuffer()).then(b => ac.decodeAudioData(b, d => { musBuf = d; music(); })).catch(() => {}); }
+function music() {
+  if (!musBuf || mus || S.nomus || ac.state !== 'running') return;
+  mus = ac.createBufferSource(); mus.buffer = musBuf; mus.loop = true; mus.connect(musGain); mus.start();
+}
+function musicOff() { if (mus) { try { mus.stop(); } catch {} mus = null; } }
+function setHush(on) { hush = on; if (!ac) return; on ? ac.suspend() : ac.resume().then(music); }
+addEventListener('hush', e => setHush(e.detail));
+document.addEventListener('visibilitychange', () => setHush(document.hidden));
+addEventListener('pointerdown', () => { if (ac && !hush && ac.state !== 'running') ac.resume().then(music); else music(); }, true);
 
 // ---------- общий интерфейс ----------
 const ov = $('#ov');
 function sheet(html, cls = 'sheet') { ov.innerHTML = `<div class="${cls}">${html}</div>`; ov.classList.add('on'); return ov; }
 const close = () => { ov.classList.remove('on'); ov.innerHTML = ''; };
-function toast(t) { const e = $('#toast'); e.textContent = t; e.style.display = 'block'; clearTimeout(e.t); e.t = setTimeout(() => e.style.display = 'none', 1800); }
+function toast(t) { const e = $('#toast'); e.textContent = t; e.style.display = 'block'; clearTimeout(e.t); e.t = setTimeout(() => e.style.display = 'none', Math.max(1800, t.length * 55)); }
 function hint(t) { const e = $('#hint'); e.textContent = t || ''; e.style.display = t ? 'block' : 'none'; }
 function confetti(color, n = 60) {
   for (let i = 0; i < n; i++) {
@@ -185,10 +198,12 @@ function tabs() {
 }
 const dotFor = id => id === 'pvz' ? UPS.some((u, i) => S.m >= upCost(i)) : id === 'shop' ? S.wh !== today() : false;
 
+const incHelp = () => toast(`Твой ПВЗ приносит ${fmt(income())} ₽ каждую секунду — даже когда ты не в игре (до 4 ч). Улучшения — во вкладке «Мой ПВЗ»`);
 function draw() {
+  $('#mp').onclick = $('#inc').onclick = incHelp;
   $('#money').textContent = fmt(S.m);
   $('#keys').textContent = S.k;
-  $('#inc').innerHTML = `+${fmt(income())} ₽/с${mult() > 1 ? `<br>коллекции ×${mult().toFixed(2).replace('.', ',')}` : ''}`;
+  $('#inc').innerHTML = `доход ПВЗ<br><b>+${fmt(income())} ₽/сек</b>${mult() > 1 ? `<br>коллекции ×${mult().toFixed(2).replace('.', ',')}` : ''}`;
   tabs();
   ({box: drawBoxes, inv: drawInv, pvz: drawPvz, shop: drawShop})[tab]();
 }
@@ -287,10 +302,12 @@ function drawShop() {
     <img src="${IMG(p.noads ? 'sparkles' : 'old_key')}" width="44"><div class="grow"><b>${p.name}</b><small>${p.note || ''}</small></div>
     <button class="ac" data-p="${p.id}">${p.votes} ${votes(p.votes)}</button></div>`).join('')}` :
     '<p style="color:var(--mut);text-align:center">Ключи выпадают в колесе и в наградах за вход</p>'}
-  <div class="row"><div class="grow"><b>Звук</b></div><button id="mute">${S.mute ? 'Выкл' : 'Вкл'}</button></div>`;
+  <div class="row"><div class="grow"><b>Звуки</b></div><button id="mute">${S.mute ? 'Выкл' : 'Вкл'}</button></div>
+  <div class="row"><div class="grow"><b>Музыка</b></div><button id="mus">${S.nomus ? 'Выкл' : 'Вкл'}</button></div>`;
   ok($('#wh'), () => wFree ? wheel() : P.showReward ? P.showReward(r => r ? wheel(true) : toast('Реклама не загрузилась')) : P.test ? wheel(true) : toast('Реклама доступна в VK'));
   ok($('#inv'), () => P.invite ? P.invite() : toast('Доступно в VK'));
   ok($('#mute'), () => { S.mute = !S.mute; save(); draw(); });
+  ok($('#mus'), () => { S.nomus = !S.nomus; S.nomus ? musicOff() : music(); save(); draw(); });
   v.querySelectorAll('[data-p]').forEach(b => b.onclick = () => buy(PAY.find(p => p.id === b.dataset.p)));
 }
 const votes = n => n % 10 === 1 && n % 100 !== 11 ? 'голос' : [2, 3, 4].includes(n % 10) && ![12, 13, 14].includes(n % 100) ? 'голоса' : 'голосов';

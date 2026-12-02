@@ -15,14 +15,16 @@ const checkReward = () => send('VKWebAppCheckNativeAds', {ad_format: 'reward'}).
 function ad(done) {  // межстраничная не чаще раза в 90 с
   if (!adReady || Date.now() - adAt < 90000) return done();
   adReady = false;
+  hush(true);
   send('VKWebAppShowNativeAds', {ad_format: 'interstitial'}).then(r => { if (r.result) adAt = Date.now(); }).catch(() => {})
-    .finally(() => { done(); checkAd(); });
+    .finally(() => { hush(false); done(); checkAd(); });
 }
 function showReward(done) {
-  rewardReady = false;
-  send('VKWebAppShowNativeAds', {ad_format: 'reward'}).then(r => done(!!r.result), () => done(false))
+  rewardReady = false; hush(true);
+  send('VKWebAppShowNativeAds', {ad_format: 'reward'}).then(r => (hush(false), done(!!r.result)), () => (hush(false), done(false)))
     .finally(() => { adAt = Date.now(); checkReward(); });
 }
+const hush = on => dispatchEvent(new CustomEvent('hush', {detail: on}));  // музыка молчит на рекламе
 const post = (path, body) => fetch(PAY + path, {method: 'POST', headers: {'Content-Type': 'application/json'},
   body: JSON.stringify({launch: location.search, ...body})}).then(r => r.json());
 
@@ -50,7 +52,7 @@ bridge.onload = async () => {
     plat.flush = flush;
   } catch {}
   addEventListener('pagehide', flush);
-  vkBridge.subscribe(({detail: {type}}) => { if (type === 'VKWebAppViewHide') flush(); });
+  vkBridge.subscribe(({detail: {type}}) => { if (type === 'VKWebAppViewHide') { flush(); hush(true); } if (type === 'VKWebAppViewRestore') hush(false); });
   plat.ad = ad;
   plat.reward = () => rewardReady;
   plat.showReward = showReward;
