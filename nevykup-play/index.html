@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>Невыкуп</title>
+<style>
+:root{--bg:#15111d;--card:#231c30;--card2:#2d2440;--ac:#ffb020;--tx:#f3eefc;--mut:#a59cb8;--W:104px}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--tx);font:15px/1.25 system-ui,-apple-system,Roboto,sans-serif;overflow:hidden}
+button{font:inherit;color:inherit;border:0;border-radius:12px;padding:10px 14px;background:var(--card2);cursor:pointer}
+button:active{transform:scale(.96)}
+button.ac{background:linear-gradient(#ffc44d,#ff9a1f);color:#2a1600;font-weight:700}
+button.ad{background:linear-gradient(#5fd17a,#2ea44f);color:#04220d;font-weight:700}
+button:disabled{opacity:.45}
+#app{position:absolute;inset:0;display:flex;flex-direction:column;padding-top:env(safe-area-inset-top)}
+#top{display:flex;gap:8px;align-items:center;padding:10px 12px 6px}
+.pill{background:var(--card);border-radius:20px;padding:6px 12px 6px 6px;display:flex;align-items:center;gap:6px;font-weight:700;font-size:17px}
+.pill img{width:26px;height:26px}
+#inc{color:var(--mut);font-size:12px;margin-left:auto;text-align:right}
+#view{flex:1;overflow-y:auto;padding:6px 12px 12px;-webkit-overflow-scrolling:touch}
+#tabs{display:flex;background:#0f0c15;padding:6px 6px calc(6px + env(safe-area-inset-bottom))}
+#tabs button{flex:1;background:none;padding:6px 2px;font-size:12px;color:var(--mut);display:flex;flex-direction:column;align-items:center;gap:2px;position:relative}
+#tabs button img{width:28px;height:28px;opacity:.7}
+#tabs button.on{color:var(--tx)}#tabs button.on img{opacity:1}
+.dot{position:absolute;top:2px;right:24%;width:10px;height:10px;border-radius:50%;background:#ff3b5c}
+h3{margin:14px 2px 8px;font-size:16px}
+.boxes{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.box{background:var(--card);border-radius:16px;padding:10px;display:flex;flex-direction:column;align-items:center;gap:6px;position:relative}
+.box img{width:84px;height:84px;filter:drop-shadow(0 6px 10px #0008)}
+.box .nm{font-weight:700;text-align:center}
+.box button{width:100%;padding:9px 6px}
+.box .odds{position:absolute;top:6px;right:8px;font-size:12px;color:var(--mut);background:none;padding:4px}
+.tag{position:absolute;top:8px;left:8px;background:#ff3b5c;color:#fff;font-size:11px;font-weight:700;border-radius:8px;padding:2px 6px}
+.row{display:flex;gap:10px;align-items:center;background:var(--card);border-radius:14px;padding:10px;margin-bottom:8px}
+.row .grow{flex:1}.row small{color:var(--mut);display:block}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(72px,1fr));gap:8px}
+.it{background:var(--card);border-radius:12px;padding:6px 4px 4px;text-align:center;position:relative;border-bottom:4px solid var(--rc)}
+.it img{width:52px;height:52px}.it.no img{filter:brightness(0) opacity(.35)}
+.it b{position:absolute;top:2px;right:6px;font-size:12px}
+.it span{display:block;font-size:10px;color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rh{display:flex;align-items:center;gap:8px;margin:14px 2px 8px}.rh h3{margin:0;color:var(--rc)}.rh small{color:var(--mut);flex:1}
+.rh button{padding:6px 10px;font-size:12px}
+#ov{position:fixed;inset:0;background:#0b0810e8;display:none;flex-direction:column;align-items:center;justify-content:center;z-index:5;padding:20px;text-align:center}
+#ov.on{display:flex}
+.sheet{background:var(--card);border-radius:18px;padding:18px;width:100%;max-width:380px}
+.sheet h2{margin:0 0 10px;font-size:20px}.sheet p{color:var(--mut);margin:6px 0 14px}
+.btns{display:flex;flex-direction:column;gap:8px;margin-top:12px}
+#rl{position:relative;width:100vw;height:150px;overflow:hidden;margin:16px 0}
+#strip{position:absolute;left:0;top:10px;display:flex;will-change:transform}
+.cd{width:var(--W);height:130px;flex:none;margin:0 3px;border-radius:12px;background:radial-gradient(circle at 50% 40%,var(--rc) -60%,var(--card) 70%);display:flex;align-items:center;justify-content:center;border-bottom:5px solid var(--rc)}
+.cd img{width:76px;height:76px}
+.cd.txt{font-weight:800;font-size:17px;padding:6px}
+#rl:after{content:'';position:absolute;left:50%;top:0;bottom:0;width:3px;margin-left:-1.5px;background:var(--ac);box-shadow:0 0 12px var(--ac)}
+#win img{width:170px;height:170px;animation:pop .5s cubic-bezier(.2,1.8,.4,1)}
+#win .glow{position:relative;display:inline-block}
+#win .glow:before{content:'';position:absolute;inset:-40px;border-radius:50%;background:radial-gradient(var(--rc),transparent 65%);opacity:.7;animation:spin 6s linear infinite}
+#win .rn{color:var(--rc);font-weight:800;letter-spacing:1px;text-transform:uppercase}
+@keyframes pop{0%{transform:scale(.2)}100%{transform:scale(1)}}
+@keyframes spin{to{transform:rotate(360deg)}}
+.cf{position:fixed;top:-10px;width:9px;height:14px;z-index:6;animation:fall linear forwards;pointer-events:none}
+@keyframes fall{to{transform:translateY(110vh) rotate(720deg)}}
+#hint{position:fixed;left:50%;bottom:90px;transform:translateX(-50%);background:var(--ac);color:#2a1600;font-weight:700;padding:8px 14px;border-radius:14px;z-index:4;display:none;box-shadow:0 4px 20px #000a;white-space:nowrap}
+#toast{position:fixed;left:50%;top:70px;transform:translateX(-50%);background:#000c;padding:8px 14px;border-radius:12px;z-index:7;display:none}
+.odt{width:100%;border-collapse:collapse;margin-top:8px}.odt td{padding:5px;border-top:1px solid #ffffff14;text-align:left}.odt td:last-child{text-align:right}
+</style>
+</head>
+<body>
+<div id="app">
+  <div id="top">
+    <div class="pill"><img src="assets/items/coin.png" alt=""><span id="money">0</span></div>
+    <div class="pill"><img src="assets/items/old_key.png" alt=""><span id="keys">0</span></div>
+    <div id="inc"></div>
+  </div>
+  <div id="view"></div>
+  <div id="tabs"></div>
+</div>
+<div id="ov"></div><div id="hint"></div><div id="toast"></div>
+<script src="data.js"></script>
+<script src="vk.js"></script>
+</body>
+</html>
