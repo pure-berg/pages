@@ -38,7 +38,7 @@ window.NV = {
     ['Бриллиант 10 карат', 'gem_stone', 5, 70000, 'diamond'], ['Катер', 'speedboat', 5, 80000, 'boat'],
     ['Ключи от студии в Москве', 'house', 5, 60000, 'flat'], ['Суперкар «Ламбурги»', 'racing_car', 5, 100000, 'supercar'],
   ],
-  ART: [],  // id готовых картинок assets/art/<id>.webp (добавляет tools/art.py)
+  ART: ['band', 'bear', 'bike', 'boat', 'cable', 'camera', 'cap', 'car', 'case', 'chain', 'console', 'diamond', 'diamond_ring', 'drone', 'earphones', 'escooter', 'flat', 'gpu', 'guitar', 'hoodie', 'jeans', 'keychain', 'mouse', 'mug', 'paper', 'pc', 'perfume', 'phone15', 'phone16', 'pods', 'powerbank', 'receipt', 'ringlight', 'rolex', 'slides', 'soap', 'socks', 'speaker_s', 'speaker_smart', 'spinner', 'sponge', 'supercar', 'switch', 'vacuum', 'vr', 'watch'],  // id готовых картинок assets/art/<id>.webp (добавляет tools/art.py)
   // посылки: шансы по редкостям в %, цена в ₽ или ключах (key: true); free — раз в cd секунд
   BOXES: [
     {id: 'bag', col: '#4fc36b', name: 'Пакет-майка', img: 'shopping_bags', free: true, cd: 180, odds: [70, 25, 4.5, .5, 0, 0]},
