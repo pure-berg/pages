@@ -194,7 +194,7 @@ const TABS = [['box', 'Посылки', 'package'], ['inv', 'Находки', 't
 function tabs() {
   $('#tabs').innerHTML = TABS.filter(t => t[0] !== 'shop' || P.canPay || P.test || rewardOk() || true).map(([id, n, img]) =>
     `<button data-t="${id}" class="${tab === id ? 'on' : ''}"><img src="${IMG(img)}">${n}${dotFor(id) ? '<i class="dot"></i>' : ''}</button>`).join('');
-  $('#tabs').querySelectorAll('button').forEach(b => b.onclick = () => { tab = b.dataset.t; snd('pick2', .4); draw(); $('#view').scrollTop = 0; });
+  $('#tabs').querySelectorAll('button').forEach(b => b.onclick = () => { tab = b.dataset.t; snd('pick2', .4); draw(); tutor(); $('#view').scrollTop = 0; });
 }
 const dotFor = id => id === 'pvz' ? UPS.some((u, i) => S.m >= upCost(i)) : id === 'shop' ? S.wh !== today() : false;
 
@@ -361,7 +361,8 @@ async function claim(tries = 1) {  // уведомление VK может пр�
 // ---------- обучение, вход, офлайн ----------
 function tutor() {
   if (busy || ov.classList.contains('on')) return hint('');
-  if (!(S.tut & 1)) { tab = 'box'; return hint('👇 Вскрой бесплатный пакет'); }
+  if (tab !== 'box' && tab !== 'pvz') return hint('');  // подсказки не уводят с вкладок (раньше кидало на «Посылки»)
+  if (!(S.tut & 1)) return hint(tab === 'box' ? '👇 Вскрой бесплатный пакет' : '');
   if (!(S.tut & 2)) return hint(S.m >= 150 ? '👇 Купи коробку S — там точно эпик' : '💰 Продай находку, чтобы хватило на коробку');
   if (!S.up[0]) return hint('⚙️ Мой ПВЗ → купи полки: деньги пойдут сами');
   if (!(S.tut & 4) && S.k) return hint('🗝 Открой чёрный ящик ключом — там легенда');
